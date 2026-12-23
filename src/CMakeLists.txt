@@ -1,0 +1,6 @@
+file(GLOB_RECURSE FILES *.cpp)
+add_executable(xirc)
+target_compile_definitions(xirc PRIVATE ASIO_STANDALONE)
+target_compile_options(xirc PRIVATE ${XIRC_COMPILE_FLAGS})
+target_link_options(xirc PRIVATE ${XIRC_SANITIZE_FLAGS})
+target_sources(xirc PRIVATE ${FILES})
