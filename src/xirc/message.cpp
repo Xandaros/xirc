@@ -157,8 +157,10 @@ std::string Message::to_string() const {
             }
             first = false;
             ret.append(name);
-            ret.push_back('=');
-            escape_tag_value(value, ret);
+            if (!value.empty()) {
+                ret.push_back('=');
+                escape_tag_value(value, ret);
+            }
         }
 
         ret.push_back(' ');
