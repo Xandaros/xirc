@@ -1,6 +1,6 @@
-#include "message.h"
-#include "session.h"
-#include "serverstate.h"
+#include "xirc/message.h"
+#include "xirc/session.h"
+#include "xirc/serverstate.h"
 #include <asio/any_io_executor.hpp>
 #include <asio/awaitable.hpp>
 #include <asio/detail/chrono.hpp>

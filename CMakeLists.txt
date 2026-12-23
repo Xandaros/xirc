@@ -13,4 +13,4 @@ set(XIRC_COMPILE_FLAGS -Wall -Wold-style-cast -Wformat-signedness -fconcepts-dia
 
 #add_subdirectory(vendor EXCLUDE_FROM_ALL)
 add_subdirectory(src)
-#add_subdirectory(tests)
+add_subdirectory(tests)

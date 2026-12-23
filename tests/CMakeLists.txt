@@ -1,0 +1,7 @@
+find_package(Catch2 3 REQUIRED)
+add_executable(xirc_test)
+target_compile_options(xirc_test PRIVATE ${XIRC_COMPILE_FLAGS})
+target_link_options(xirc_test PRIVATE ${XIRC_SANITIZE_FLAGS})
+target_link_libraries(xirc_test PRIVATE Catch2::Catch2WithMain)
+target_link_libraries(xirc_test PRIVATE xirc)
+target_sources(xirc_test PRIVATE message.cpp)
