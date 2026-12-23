@@ -178,16 +178,17 @@ std::string Message::to_string() const {
         for (auto param : this->parameters) {
             ret.push_back(' ');
 
-            bool space_found = false;
-            if (param.contains(' ')) {
-                space_found = true;
+            bool trailing_found = false;
+            if (param.empty() || param.contains(' ')) {
+                trailing_found = true;
                 ret.push_back(':');
             }
             ret.append(param);
 
-            if (space_found) {
+            if (trailing_found) {
                 // If a parameter contains a space, any remaining parameters are skipped.
                 // There shouldn't be any remaining parameters - if there are, the Message is ill-formed
+                // Similarly, empty parameters are only allowed at the end of the message, so remaining ones are skipped
                 break;
             }
         }
