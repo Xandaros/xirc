@@ -119,11 +119,6 @@ struct Message {
 std::string escape_tag_value(std::string_view raw);
 void escape_tag_value(std::string_view raw, std::string& target);
 std::string unescape_tag_value(std::string_view escaped);
-
-const Message RPL_NEED_MORE_PARAMS = Message {
-    .command = "461",
-    .parameters = {"Not enough parameters"},
-};
 }
 
 template<>
