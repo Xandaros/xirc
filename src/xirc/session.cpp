@@ -59,7 +59,7 @@ asio::awaitable<void> Session::resolve_host() {
 
             for (auto& address : addresses) {
                 if (address.endpoint().address() == this->socket_.remote_endpoint().address()) {
-                    this->hostname_ = host.host_name();
+                    this->set_hostname(host.host_name());
                     co_await this->send(std::format(":{} NOTICE * :Found your hostname: {}", this->server_state_.get_hostname(), this->hostname_));
                     co_return;
                 }
