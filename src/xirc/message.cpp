@@ -134,7 +134,7 @@ Message Message::from_view(MessageView view) {
     };
 
     for (auto tag : view.tags_escaped()) {
-        ret.tags.insert({std::string(tag.name), unescape_tag_value(tag.value)});
+        ret.tags.insert_or_assign(std::string(tag.name), unescape_tag_value(tag.value));
     }
 
     for (auto param : view.parameters) {

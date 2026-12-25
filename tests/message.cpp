@@ -318,6 +318,15 @@ TEST_CASE("Message from_view") {
     CHECK(mes.to_string() == input);
 }
 
+TEST_CASE("Message from_view: duplicate tags") {
+    std::string input = "@asd=a;asd=b :fgh PRIVMSG #irc :Hello there!";
+    auto mv = MessageView::parse(input);
+    REQUIRE(mv);
+    Message mes = Message::from_view(*mv);
+    REQUIRE(mes.tags.size() == 1);
+    CHECK(mes.tags["asd"] == "b");
+}
+
 TEST_CASE("Tag escaping: direct") {
     std::string input = "asd\\; fgh\r\njkl";
 
