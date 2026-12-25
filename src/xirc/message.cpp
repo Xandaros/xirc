@@ -151,7 +151,7 @@ std::string Message::to_string() const {
         ret.push_back('@');
         
         bool first = true;
-        for (auto [name, value] : this->tags) {
+        for (const auto& [name, value] : this->tags) {
             if (!first) {
                 ret.push_back(';');
             }
@@ -175,7 +175,7 @@ std::string Message::to_string() const {
     ret.append(this->command);
 
     if (!this->parameters.empty()) {
-        for (auto param : this->parameters) {
+        for (const auto& param : this->parameters) {
             ret.push_back(' ');
 
             bool trailing_found = false;
