@@ -10,6 +10,7 @@ namespace xirc {
 
 class Session;
 
+/// Represents the global state of the server.
 class ServerState {
     public:
         ServerState(asio::any_io_executor executor);
