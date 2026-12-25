@@ -121,6 +121,7 @@ void escape_tag_value(std::string_view raw, std::string& target);
 std::string unescape_tag_value(std::string_view escaped);
 }
 
+// For debugging only, not correct wire format
 template<>
 struct std::formatter<xirc::Message> {
     constexpr auto parse(std::format_parse_context& ctx) {
