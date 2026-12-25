@@ -1,5 +1,6 @@
 #include "session.h"
 #include "message.h"
+#include "numeric.h"
 #include "registration.h"
 #include "serverstate.h"
 #include <array>
@@ -103,7 +104,7 @@ asio::awaitable<void> Session::reader() {
             // Line too long
             if (!discarding) {
                 // Only send once
-                co_await this->send("417 :Input line too long");
+                co_await this->send(this->numeric(numeric::ERR_INPUTTOOLONG, {"Input line too long"}).to_string());
             }
             discarding = true;
             buffer.clear();

@@ -7,8 +7,8 @@
 
 using namespace xirc;
 
-#define ENSURE_PARAMS(mes, n) if ((mes).parameters.size() < (n)) {\
-    Message error = session.numeric(numeric::ERR_NEEDMOREPARAMS, {"Not enough parameters"});\
+#define ENSURE_PARAMS(mes, command, n) if ((mes).parameters.size() < (n)) {\
+    Message error = session.numeric(numeric::ERR_NEEDMOREPARAMS, {command, "Not enough parameters"});\
     co_await session.send(error.to_string());\
     co_return;\
 }
@@ -34,7 +34,7 @@ asio::awaitable<void> registration::handle_message(Session& session, std::string
             break;
         case Command::USER:
             {
-                ENSURE_PARAMS(*mes, 4);
+                ENSURE_PARAMS(*mes, "USER", 4);
 
                 std::string username;
                 username.reserve(mes->parameters[0].size() + 1);

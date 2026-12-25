@@ -11,6 +11,7 @@ namespace xirc::numeric {
     constexpr std::string_view RPL_LUSERCLIENT = "251";
     constexpr std::string_view RPL_LUSERNAME = "255";
 
+    constexpr std::string_view ERR_INPUTTOOLONG = "417";
     constexpr std::string_view ERR_NOMOTD = "422";
     constexpr std::string_view ERR_NONICKNAMEGIVEN = "431";
     constexpr std::string_view ERR_NEEDMOREPARAMS = "461";
