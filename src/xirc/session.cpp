@@ -108,8 +108,13 @@ asio::awaitable<void> Session::reader() {
             discarding = true;
             buffer.clear();
             continue;
+        } else if (error == asio::error::eof) {
+            // Connection closed
+            this->send_queue_.close();
+            co_return;
         } else if (error) {
             // TODO: Unknown error
+            std::println("Error: {}", error.message());
             continue;
         }
 
