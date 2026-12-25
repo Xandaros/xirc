@@ -1,4 +1,3 @@
-#include "xirc/message.h"
 #include "xirc/session.h"
 #include "xirc/serverstate.h"
 #include <asio/any_io_executor.hpp>
@@ -10,7 +9,6 @@
 #include <asio.hpp>
 #include <memory>
 #include <meta>
-#include <print>
 
 using tcp = asio::ip::tcp;
 
@@ -26,9 +24,25 @@ public:
         tcp::acceptor acceptor(executor, {tcp::v4(), 6667});
 
         for (;;) {
-            tcp::socket sock = co_await acceptor.async_accept(asio::make_strand(executor), asio::use_awaitable);
+            auto [ec, sock] = co_await acceptor.async_accept(asio::make_strand(executor), asio::as_tuple(asio::use_awaitable));
+            if (ec) {
+                using namespace std::chrono_literals;
+                // Error while trying to accept
+                // Wait a short moment in case the error is persistent - prevents busy waiting
 
-            std::shared_ptr<xirc::Session> session = std::make_shared<xirc::Session>(std::move(sock), this->state_);
+                asio::steady_timer timer(executor);
+                timer.expires_after(100ms);
+                co_await timer.async_wait(asio::as_tuple(asio::use_awaitable));
+                continue;
+            }
+
+            tcp::endpoint endpoint = sock.remote_endpoint(ec);
+            if (ec) {
+                // Client disconnected or otherwise invalid
+                continue;
+            }
+
+            std::shared_ptr<xirc::Session> session = std::make_shared<xirc::Session>(std::move(sock), std::move(endpoint), this->state_);
             session->start();
         }
     }

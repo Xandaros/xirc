@@ -19,10 +19,12 @@ using namespace xirc;
 
 using tcp = asio::ip::tcp;
 
-Session::Session(tcp::socket socket, const ServerState& server_state) :
+Session::Session(tcp::socket socket, tcp::endpoint endpoint, const ServerState& server_state) :
     server_state_(server_state),
     socket_(std::move(socket)),
     send_queue_(socket_.get_executor(), 16),
+    host_ready_event_(socket_.get_executor(), asio::steady_timer::duration::max()),
+    remote_endpoint_(endpoint),
     registered_(false) {}
 
 void Session::start() {
@@ -46,22 +48,36 @@ asio::awaitable<void> Session::send(std::shared_ptr<const std::string> data) {
 }
 
 asio::awaitable<void> Session::resolve_host() {
-    tcp::resolver resolver(this->socket_.get_executor());
+    // Signal anyone waiting on host resolution when this goes out of scope
+    struct SignalFinally {
+        asio::steady_timer& event;
+        ~SignalFinally() {
+            std::println("Host resolution complete");
+            this->event.cancel();
+        }
+    } signal(this->host_ready_event_);
+
+    // TODO: Replace with a name resolution library that can handle timeouts better
+    // As it stands, repeated stalled lookups will block looksups for future connections, causing lookup failures that would have succeeded
+    std::shared_ptr<tcp::resolver> resolver = std::make_shared<tcp::resolver>(this->socket_.get_executor());
 
     co_await this->send(std::format(":{} NOTICE * :Looking up your hostname...", this->server_state_.get_hostname()));
 
     try {
-        // TODO: Timeout. Canceling the resolver won't cancel the background thread running the resolving
-        // A timeout is going to require a different approach to resolving hostnames
-        auto hosts = co_await resolver.async_resolve(this->socket_.remote_endpoint(), asio::use_awaitable);
+        auto hosts = co_await resolver->async_resolve(this->remote_endpoint(), asio::use_awaitable);
 
         for (auto& host : hosts) {
-            auto addresses = co_await resolver.async_resolve(host.host_name(), "", asio::use_awaitable);
+            auto addresses = co_await resolver->async_resolve(host.host_name(), "", asio::use_awaitable);
 
             for (auto& address : addresses) {
-                if (address.endpoint().address() == this->socket_.remote_endpoint().address()) {
+                if (address.endpoint().address() == this->remote_endpoint().address()) {
+                    if (this->hostname() != "") {
+                        // Hostname already set from registration
+                        co_return;
+                    }
                     this->set_hostname(host.host_name());
                     co_await this->send(std::format(":{} NOTICE * :Found your hostname: {}", this->server_state_.get_hostname(), this->hostname_));
+
                     co_return;
                 }
             }
@@ -70,7 +86,12 @@ asio::awaitable<void> Session::resolve_host() {
         // Fall through
     }
 
-    this->hostname_ = this->socket_.remote_endpoint().address().to_string();
+    if (this->hostname() != "") {
+        // Hostname already set from registration
+        co_return;
+    }
+
+    this->set_hostname(this->remote_endpoint().address().to_string());
     co_await this->send(std::format(":{} NOTICE * :Failed to find your hostname.", this->server_state_.get_hostname()));
 }
 
@@ -160,7 +181,10 @@ asio::awaitable<void> Session::writer() {
             auto inner = std::get<std::shared_ptr<const std::string>>(data);
             buffers[0] = asio::buffer(*inner);
         }
-        co_await asio::async_write(this->socket_, buffers, asio::use_awaitable);
+        auto bytes_written = co_await asio::async_write(this->socket_, buffers, asio::use_awaitable);
+        if (bytes_written != buffers[0].size() + buffers[1].size()) {
+            this->send_queue_.close();
+        }
     }
 }
 
@@ -201,6 +225,14 @@ bool Session::is_registered() const {
 
 void Session::set_registered(bool registered) {
     this->registered_ = registered;
+}
+
+asio::steady_timer& Session::host_ready_event() {
+    return this->host_ready_event_;
+}
+
+const asio::steady_timer& Session::host_ready_event() const {
+    return this->host_ready_event_;
 }
 
 void Session::update_prefix() {

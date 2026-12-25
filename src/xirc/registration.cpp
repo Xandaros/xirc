@@ -52,6 +52,19 @@ asio::awaitable<void> registration::handle_message(Session& session, std::string
     }
 
     if (!session.nickname().empty() && !session.username().empty()) {
+        if (session.hostname().empty()) {
+            // Hostname resolution has not finished yet
+            using namespace std::chrono_literals;
+
+            std::println("Before host resolution");
+            co_await session.host_ready_event().async_wait(asio::cancel_after(3s, asio::as_tuple(asio::use_awaitable)));
+            std::println("After host resolution");
+        }
+        if (session.hostname().empty()) {
+            // Hostname resolution failed, fall back to IP address
+            session.set_hostname(session.remote_endpoint().address().to_string());
+            co_await session.send(std::format(":{} NOTICE * :Failed to find your hostname.", session.server_state().get_hostname()));
+        }
         // TODO: Actual registration in ServerState
         session.set_registered(true);
 
