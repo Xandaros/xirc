@@ -10,11 +10,16 @@
 #include <unordered_map>
 
 namespace xirc {
+
+/// An error that can occur during message parsing.
 enum class MessageParseError {
+    /// More than 15 arguments were given.
     TooManyArguments,
+    /// There is no command in the message.
     EmptyCommand,
 };
 
+/// Turn a `MessageParseError` into a human-readable string.
 inline std::string_view message_parse_error_to_string(const MessageParseError e) {
     switch (e) {
         case MessageParseError::TooManyArguments:
@@ -25,18 +30,32 @@ inline std::string_view message_parse_error_to_string(const MessageParseError e)
     return "Unknown error";
 }
 
+/// Enum of recognised commands, numerics, and a variant for unknown commands.
 enum class Command {
     USER,
     NICK,
+    /// Command is a numeric (3 digits).
     NUMERIC,
+    /// Command is unknown.
     UNKNOWN,
 };
 
+/// A view over a message tag.
+///
+/// Does not own any data.
 struct MessageTagView {
+    /// The name of the tag.
     std::string_view name;
+
+    /// The value of the tag in wire format (escaped).
     std::string_view value;
 };
 
+/// A range/view over the tags found in a message string.
+///
+/// Empty tags are skipped, but duplicate tags remain present.
+///
+/// Does not own any data.
 class MessageTags : public std::ranges::view_interface<MessageTags> {
     public:
         class Iterator {
@@ -60,6 +79,8 @@ class MessageTags : public std::ranges::view_interface<MessageTags> {
         };
 
         MessageTags() = default;
+
+        /// Construct a `MessageTags` from the tags part of a message. No leading @ should be present.
         explicit MessageTags(std::string_view tags);
 
         Iterator begin() const;
@@ -76,23 +97,40 @@ inline constexpr bool std::ranges::enable_borrowed_range<xirc::MessageTags> = tr
 namespace xirc {
 struct Message;
 
-/// A view over the parts of a message.
-/// Only valid as long as the original message is valid.
+/// A view over the parts of a message string.
+///
+/// Does not own any data.
 struct MessageView {
+    /// The part of the string representing the tags, without the @.
     std::string_view tag_string;
+
+    /// The part of the string representing the prefix, without the :.
     std::string_view prefix;
+
+    /// The part of the string representing the command.
     std::string_view command_string;
+
+    /// The part of the string representing the parameters, split into each parameter.
     std::inplace_vector<std::string_view, 15> parameters;
+
+    /// The command as a `Command` enum.
     Command command;
 
+    /// Returns a range/view over the tags with no unescaping.
     MessageTags tags_escaped() const {
         return MessageTags(this->tag_string);
     }
 
     /// Parse a message into a `MessageView`.
+    ///
+    /// The input string should be a single message, with no trailing CRLF.
     /// The resulting `MessageView` must not outlive the original string.
     static std::expected<MessageView, MessageParseError> parse(std::string_view s);
 };
+
+/// Get the `Command` enum for a given string.
+///
+/// Case insensitive.
 Command command_from_string(std::string s);
 
 bool operator==(const MessageTags::Iterator& left, const MessageTags::Iterator& right);
@@ -105,19 +143,45 @@ static_assert(std::ranges::view<MessageTags>);
 static_assert(std::ranges::borrowed_range<MessageTags>);
 static_assert(std::ranges::borrowed_range<const MessageTags>);
 
+/// An owned IRC message.
+///
+/// Used to construct messages before sending.
 struct Message {
+    /// The IRCv3 tags on the message in plain format (not escaped).
     std::unordered_map<std::string, std::string> tags;
+
+    /// The prefix/source.
     std::string prefix;
+
+    /// The command.
     std::string command;
+
+    /// The parameters.
     std::inplace_vector<std::string, 15> parameters;
 
+    /// Create a `Message` from an existing `MessageView`.
+    ///
+    /// Tags are unescaped and duplicate tags are deduplicated by keeping the last one.
     static Message from_view(MessageView);
 
+    /// Create the string form of the message in the correct wire format.
+    ///
+    /// Returned string does not include CRLF.
+    ///
+    /// NB: No validation occurs! Can generate overlength messages and messages with invalid characters.
+    /// If a parameter is forced to be trailing (e.g. because it contains a space), following parameters are ignored.
     std::string to_string() const;
 };
 
+/// Escape a tag value, returning the result.
+///
+/// Input string must not contain any null-bytes.
 std::string escape_tag_value(std::string_view raw);
+
+/// Escape a tag value, appending the result to `target`.
 void escape_tag_value(std::string_view raw, std::string& target);
+
+/// Unescape a tag value, returning the result.
 std::string unescape_tag_value(std::string_view escaped);
 }
 
