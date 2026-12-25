@@ -179,16 +179,15 @@ std::string Message::to_string() const {
             ret.push_back(' ');
 
             bool trailing_found = false;
-            if (param.empty() || param.contains(' ')) {
+            if (param.empty() || param.starts_with(":") || param.contains(' ')) {
                 trailing_found = true;
                 ret.push_back(':');
             }
             ret.append(param);
 
             if (trailing_found) {
-                // If a parameter contains a space, any remaining parameters are skipped.
-                // There shouldn't be any remaining parameters - if there are, the Message is ill-formed
-                // Similarly, empty parameters are only allowed at the end of the message, so remaining ones are skipped
+                // If a parameter contains a space, is empty, or starts with a colon, it has to be the last parameter
+                // Any remaining parameters will be skipped, as they cannot legally be included in the message
                 break;
             }
         }
