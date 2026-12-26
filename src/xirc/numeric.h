@@ -14,5 +14,7 @@ namespace xirc::numeric {
     constexpr std::string_view ERR_INPUTTOOLONG = "417";
     constexpr std::string_view ERR_NOMOTD = "422";
     constexpr std::string_view ERR_NONICKNAMEGIVEN = "431";
+    constexpr std::string_view ERR_ERRONEOUSNICKNAME = "432";
+    constexpr std::string_view ERR_NICKNAMEINUSE = "433";
     constexpr std::string_view ERR_NEEDMOREPARAMS = "461";
 }

@@ -19,7 +19,7 @@ using namespace xirc;
 
 using tcp = asio::ip::tcp;
 
-Session::Session(tcp::socket socket, tcp::endpoint endpoint, const ServerState& server_state) :
+Session::Session(tcp::socket socket, tcp::endpoint endpoint, ServerState& server_state) :
     server_state_(server_state),
     socket_(std::move(socket)),
     send_queue_(socket_.get_executor(), 16),
@@ -109,6 +109,15 @@ Message Session::numeric(std::string_view code, std::initializer_list<std::strin
 }
 
 asio::awaitable<void> Session::reader() {
+    struct Guard {
+        Session& session;
+        ~Guard() {
+            this->session.send_queue_.close();
+            asio::co_spawn(this->session.socket_.get_executor(), [&state = this->session.server_state(), nickname = this->session.nickname()] -> asio::awaitable<void> {
+                    co_await state.clean_session(nickname);
+                }, asio::detached);
+        }
+    } guard(*this);
     constexpr int BUF_SIZE = 512 + 4096; // Message + client tags
     auto executor = co_await asio::this_coro::executor;
 
@@ -130,14 +139,10 @@ asio::awaitable<void> Session::reader() {
             discarding = true;
             buffer.clear();
             continue;
-        } else if (error == asio::error::eof) {
-            // Connection closed
-            this->send_queue_.close();
-            co_return;
         } else if (error) {
-            // TODO: Unknown error
             std::println("Error: {}", error.message());
-            continue;
+
+            co_return;
         }
 
         if (discarding) {
@@ -158,7 +163,7 @@ asio::awaitable<void> Session::reader() {
         if (this->is_registered()) {
             // TODO
         } else {
-            co_await registration::handle_message(*this, line);
+            co_await registration::handle_message(shared_from_this(), line);
         }
 
         buffer.erase(0, line_length);

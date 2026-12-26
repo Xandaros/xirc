@@ -4,8 +4,62 @@
 #include <string>
 
 namespace xirc {
+/// Turn a char into lowercase using the ascii casemapping as specified in the "Modern IRC" specification.
+constexpr char irc_lower(char c) noexcept {
+    if (c >= 'A' && c <= 'Z') {
+        return c - 'A' + 'a';
+    } else {
+        return c;
+    }
+}
+
 /// Turn a string into lowercase using the ascii casemapping as specified in the "Modern IRC" specification.
 inline void to_irc_lower(std::string& s) {
-    std::transform(s.begin(), s.end(), s.begin(), [](unsigned char c){ return std::tolower(c); });
+    std::transform(s.begin(), s.end(), s.begin(), irc_lower);
 }
+
+inline bool is_valid_nick(std::string_view nick) noexcept {
+    if (nick.empty()) {
+        return false;
+    }
+
+    // TODO: Check based on configured prefixes (chantype, membership prefix, etc)
+    constexpr char ILLEGAL_PREFIX[] = {'$', ':', '#', '&'};
+    for (char c : ILLEGAL_PREFIX) {
+        if (nick.starts_with(c)) {
+            return false;
+        }
+    }
+
+    constexpr char ILLEGAL_CHARS[] = {' ', ',', '*', '?', '!', '@', '\0', '\r', '\n'};
+    for (char c : ILLEGAL_CHARS) {
+        if (nick.contains(c)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/// Case-insensitive hasher
+struct NickHash {
+    using is_transparent = void;
+    size_t operator()(std::string_view sv) const noexcept {
+        // Using FNV-1a
+
+        size_t hash = 0xcbf29ce484222325ull;
+        for (unsigned char c : sv) {
+            hash ^= static_cast<unsigned char>(irc_lower(c));
+            hash *= 0x100000001b3ull;
+        }
+        return hash;
+    }
+};
+
+/// Case-insensitive comparator
+struct NickCompare {
+    using is_transparent = void;
+    bool operator()(std::string_view a, std::string_view b) const noexcept {
+        return std::ranges::equal(a, b, {}, irc_lower, irc_lower);
+    }
+};
 }

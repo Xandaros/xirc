@@ -18,7 +18,7 @@ class ServerState;
 
 class Session : public std::enable_shared_from_this<Session> {
 public:
-    Session(asio::ip::tcp::socket, asio::ip::tcp::endpoint endpoint, const ServerState& server_state);
+    Session(asio::ip::tcp::socket, asio::ip::tcp::endpoint endpoint, ServerState& server_state);
     void start();
     asio::awaitable<void> send(std::string);
     asio::awaitable<void> send(std::shared_ptr<const std::string>);
@@ -37,7 +37,7 @@ public:
 
     const std::string& prefix() const;
 
-    const ServerState& server_state() const {
+    ServerState& server_state() const {
         return this->server_state_;
     }
 
@@ -63,7 +63,7 @@ private:
     asio::awaitable<void> enqueue_send(data_t);
     void update_prefix();
 
-    const ServerState& server_state_;
+    ServerState& server_state_;
     asio::ip::tcp::socket socket_;
     asio::concurrent_channel<void(asio::error_code, data_t)> send_queue_;
     asio::steady_timer host_ready_event_;
