@@ -47,6 +47,14 @@ asio::awaitable<void> Session::send(std::shared_ptr<const std::string> data) {
     return this->enqueue_send(d);
 }
 
+asio::awaitable<void> Session::close() {
+    // Coroutine because it must run on the correct strand.
+    // It would work fine as a normal function, but might give the impression that it is safe to call from anywhere
+    this->socket_.close();
+    this->send_queue_.close();
+    co_return;
+}
+
 asio::awaitable<void> Session::resolve_host() {
     // Signal anyone waiting on host resolution when this goes out of scope
     struct SignalFinally {

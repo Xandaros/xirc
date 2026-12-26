@@ -47,8 +47,19 @@ asio::awaitable<void> registration::handle_message(std::shared_ptr<Session> sess
         }
         case Command::USER:
             {
-                // TODO: validation
                 ENSURE_PARAMS(*mes, "USER", 4);
+
+                if (!is_valid_username(mes->parameters[0])) {
+                    Message reply {
+                        .prefix = session->server_state().get_hostname(),
+                        .command = "NOTICE",
+                        .parameters = {session->nickname().empty() ? "*" : session->nickname(),
+                                       "Your username is invalid. Only alphanumeric ascii usernames are allowed."},
+                    };
+                    co_await session->send(reply.to_string());
+                    co_await session->close();
+                    co_return;
+                }
 
                 std::string username;
                 username.reserve(mes->parameters[0].size() + 1);

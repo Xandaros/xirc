@@ -22,6 +22,7 @@ public:
     void start();
     asio::awaitable<void> send(std::string);
     asio::awaitable<void> send(std::shared_ptr<const std::string>);
+    asio::awaitable<void> close();
 
     bool is_registered() const;
     void set_registered(bool registered);

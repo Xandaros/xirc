@@ -40,6 +40,16 @@ inline bool is_valid_nick(std::string_view nick) noexcept {
     return true;
 }
 
+inline bool is_valid_username(std::string_view user) noexcept {
+    if (user.empty()) {
+        return false;
+    }
+
+    return std::all_of(user.begin(), user.end(), [] (char c) {
+        return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9');
+        });
+}
+
 /// Case-insensitive hasher
 struct NickHash {
     using is_transparent = void;
