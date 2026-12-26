@@ -1,4 +1,5 @@
 #include "serverstate.h"
+#include "config.h"
 #include "session.h"
 #include "util.h"
 #include <asio.hpp>
@@ -9,7 +10,7 @@
 
 using namespace xirc;
 
-ServerState::ServerState(asio::any_io_executor executor) : nicks_(), strand_(executor) {
+ServerState::ServerState(asio::any_io_executor executor, Config config) : nicks_(), strand_(executor), config_(config) {
 
 }
 

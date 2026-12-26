@@ -1,5 +1,7 @@
+#include "config.h"
 #include "xirc/session.h"
 #include "xirc/serverstate.h"
+#include "CLI11.hpp"
 #include <asio/any_io_executor.hpp>
 #include <asio/awaitable.hpp>
 #include <asio/detail/chrono.hpp>
@@ -14,7 +16,7 @@ using tcp = asio::ip::tcp;
 
 class Server {
 public:
-    Server(asio::any_io_executor executor) : executor_(executor), state_(executor) {
+    Server(asio::any_io_executor executor, xirc::Config config) : executor_(executor), state_(executor, config) {
         asio::co_spawn(this->executor_, this->async_main(), asio::detached);
     }
 
@@ -52,9 +54,21 @@ private:
     xirc::ServerState state_;
 };
 
-int main() {
+int main(int argc, char **argv) {
+    xirc::Config config;
+    CLI::App app{"XIRC Server"};
+    argv = app.ensure_utf8(argv);
+
+    app.add_option("--nicklen", config.nicklen, "Maximum length of a nickname")->default_val(15);
+    app.add_option("--userlen", config.userlen, "Maximum length of a username")->default_val(15);
+
+    CLI11_PARSE(app, argc, argv);
+
+    std::println("Nicklen: {}", config.nicklen);
+    std::println("Userlen: {}", config.userlen);
+
     asio::io_context io_context;
-    Server server(io_context.get_executor());
+    Server server(io_context.get_executor(), config);
 
     io_context.run();
     return EXIT_SUCCESS;

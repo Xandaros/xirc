@@ -18,8 +18,8 @@ inline void to_irc_lower(std::string& s) {
     std::transform(s.begin(), s.end(), s.begin(), irc_lower);
 }
 
-inline bool is_valid_nick(std::string_view nick) noexcept {
-    if (nick.empty()) {
+inline bool is_valid_nick(std::string_view nick, size_t max_len) noexcept {
+    if (nick.empty() || nick.size() > max_len) {
         return false;
     }
 
@@ -40,8 +40,8 @@ inline bool is_valid_nick(std::string_view nick) noexcept {
     return true;
 }
 
-inline bool is_valid_username(std::string_view user) noexcept {
-    if (user.empty()) {
+inline bool is_valid_username(std::string_view user, size_t max_len) noexcept {
+    if (user.empty() || user.size() > max_len) {
         return false;
     }
 

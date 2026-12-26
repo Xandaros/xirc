@@ -31,21 +31,29 @@ TEST_CASE("to_irc_lower: empty", "[util]") {
 }
 
 TEST_CASE("is_valid_nick: simple", "[util]") {
-    CHECK(is_valid_nick("SomeNick"));
+    CHECK(is_valid_nick("SomeNick", 15));
 }
 
 TEST_CASE("is_valid_nick: empty", "[util]") {
-    CHECK_FALSE(is_valid_nick(""));
+    CHECK_FALSE(is_valid_nick("", 15));
 }
 
 TEST_CASE("is_valid_nick: illegal char", "[util]") {
     std::string input = GENERATE("With space", "With,comma", "With*asterisk", "With?question", "With!bang");
-    CHECK_FALSE(is_valid_nick(input));
+    CHECK_FALSE(is_valid_nick(input, 15));
 }
 
 TEST_CASE("is_valid_nick: illegal prefix", "[util]") {
     std::string input = GENERATE("$dollar", ":colon", "#channel", "&channel");
-    CHECK_FALSE(is_valid_nick(input));
+    CHECK_FALSE(is_valid_nick(input, 15));
+}
+
+TEST_CASE("is_valid_nick: exact length", "[util]") {
+    CHECK(is_valid_nick("12345", 5));
+}
+
+TEST_CASE("is_valid_nick: overlength", "[util]") {
+    CHECK_FALSE(is_valid_nick("123456", 5));
 }
 
 TEST_CASE("Lowercase map", "[util]") {
