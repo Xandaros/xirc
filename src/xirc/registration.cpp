@@ -54,7 +54,7 @@ asio::awaitable<void> registration::handle_message(std::shared_ptr<Session> sess
 
                 if (!is_valid_username(mes->parameters[0], config.userlen)) {
                     Message reply {
-                        .prefix = session->server_state().get_hostname(),
+                        .prefix = config.hostname,
                         .command = "NOTICE",
                         .parameters = {session->nickname().empty() ? "*" : session->nickname(),
                                        "Your username is invalid. Only alphanumeric ascii usernames are allowed."},
@@ -89,18 +89,15 @@ asio::awaitable<void> registration::handle_message(std::shared_ptr<Session> sess
         if (session->hostname().empty()) {
             // Hostname resolution failed, fall back to IP address
             session->set_hostname(session->remote_endpoint().address().to_string());
-            co_await session->send(std::format(":{} NOTICE * :Failed to find your hostname.", session->server_state().get_hostname()));
+            co_await session->send(std::format(":{} NOTICE * :Failed to find your hostname.", config.hostname));
         }
-        // TODO: Actual registration in ServerState
         session->set_registered(true);
 
         co_await session->send(session->numeric(numeric::RPL_WELCOME, {"Welcome to xirc"}).to_string());
         co_await session->send(session->numeric(numeric::RPL_YOURHOST,
-                              {std::format("Your host is {}, running version 0.0.1",
-                                           session->server_state().get_hostname())}).to_string());
+                              {std::format("Your host is {}, running version 0.0.1", config.hostname)}).to_string());
         co_await session->send(session->numeric(numeric::RPL_CREATED, {"This server was created sometime."}).to_string());
         co_await session->send(session->numeric(numeric::RPL_MYINFO, {"xirc 0.0.1 _ _"}).to_string());
-        //co_await session->send(session->numeric(numeric::RPL_ISUPPORT, {"CASEMAPPING=ascii", "are supported by this server"}).to_string());
         co_await version::send_isupport(*session, session->server_state().config());
         co_await session->send(session->numeric(numeric::ERR_NOMOTD, {"No MOTD"}).to_string());
     }

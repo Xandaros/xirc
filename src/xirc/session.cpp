@@ -1,4 +1,5 @@
 #include "session.h"
+#include "config.h"
 #include "message.h"
 #include "numeric.h"
 #include "registration.h"
@@ -65,11 +66,13 @@ asio::awaitable<void> Session::resolve_host() {
         }
     } signal(this->host_ready_event_);
 
+    const Config& config = this->server_state().config();
+
     // TODO: Replace with a name resolution library that can handle timeouts better
     // As it stands, repeated stalled lookups will block looksups for future connections, causing lookup failures that would have succeeded
     std::shared_ptr<tcp::resolver> resolver = std::make_shared<tcp::resolver>(this->socket_.get_executor());
 
-    co_await this->send(std::format(":{} NOTICE * :Looking up your hostname...", this->server_state_.get_hostname()));
+    co_await this->send(std::format(":{} NOTICE * :Looking up your hostname...", config.hostname));
 
     try {
         auto hosts = co_await resolver->async_resolve(this->remote_endpoint(), asio::use_awaitable);
@@ -84,7 +87,7 @@ asio::awaitable<void> Session::resolve_host() {
                         co_return;
                     }
                     this->set_hostname(host.host_name());
-                    co_await this->send(std::format(":{} NOTICE * :Found your hostname: {}", this->server_state_.get_hostname(), this->hostname_));
+                    co_await this->send(std::format(":{} NOTICE * :Found your hostname: {}", config.hostname, this->hostname_));
 
                     co_return;
                 }
@@ -100,12 +103,12 @@ asio::awaitable<void> Session::resolve_host() {
     }
 
     this->set_hostname(this->remote_endpoint().address().to_string());
-    co_await this->send(std::format(":{} NOTICE * :Failed to find your hostname.", this->server_state_.get_hostname()));
+    co_await this->send(std::format(":{} NOTICE * :Failed to find your hostname.", config.hostname));
 }
 
 Message Session::numeric(std::string_view code, std::initializer_list<std::string_view> params) {
     Message ret{
-        .prefix = this->server_state_.get_hostname(),
+        .prefix = this->server_state_.config().hostname,
         .command = std::string(code),
     };
     ret.parameters.push_back(this->nickname_.empty() ? "*" : this->nickname_);

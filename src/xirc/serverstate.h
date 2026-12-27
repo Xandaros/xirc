@@ -28,15 +28,10 @@ class ServerState {
             return this->config_;
         }
 
-        /// Return the server's hostname
-        const std::string& get_hostname() const;
-
     private:
         std::unordered_map<std::string, std::weak_ptr<Session>, NickHash, NickCompare> nicks_;
         asio::strand<asio::any_io_executor> strand_;
         Config config_;
-
-        std::string hostname = "localhost";
 };
 
 }

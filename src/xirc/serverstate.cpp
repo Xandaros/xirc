@@ -53,7 +53,3 @@ asio::awaitable<void> ServerState::clean_session(const std::string_view nickname
             co_return;
         }, asio::use_awaitable);
 }
-
-const std::string& ServerState::get_hostname() const {
-    return this->hostname;
-}
