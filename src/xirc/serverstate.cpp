@@ -10,7 +10,7 @@
 
 using namespace xirc;
 
-ServerState::ServerState(asio::any_io_executor executor, Config config) : nicks_(), strand_(executor), config_(config) {
+ServerState::ServerState(asio::any_io_executor executor, Config config) : nicks_(), strand_(executor), config_(std::move(config)) {
 
 }
 

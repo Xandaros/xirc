@@ -179,7 +179,7 @@ std::string Message::to_string() const {
             ret.push_back(' ');
 
             bool trailing_found = false;
-            if (param.empty() || param.starts_with(":") || param.contains(' ')) {
+            if (param.empty() || param.starts_with(':') || param.contains(' ')) {
                 trailing_found = true;
                 ret.push_back(':');
             }

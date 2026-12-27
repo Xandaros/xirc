@@ -25,7 +25,7 @@ Session::Session(tcp::socket socket, tcp::endpoint endpoint, ServerState& server
     socket_(std::move(socket)),
     send_queue_(socket_.get_executor(), 16),
     host_ready_event_(socket_.get_executor(), asio::steady_timer::duration::max()),
-    remote_endpoint_(endpoint),
+    remote_endpoint_(std::move(endpoint)),
     registered_(false) {}
 
 void Session::start() {
@@ -35,17 +35,17 @@ void Session::start() {
 }
 
 asio::awaitable<void> Session::enqueue_send(Session::data_t data) {
-    co_await this->send_queue_.async_send(asio::error_code{}, data, asio::use_awaitable);
+    co_await this->send_queue_.async_send(asio::error_code{}, std::move(data), asio::use_awaitable);
 }
 
 asio::awaitable<void> Session::send(std::string data) {
-    Session::data_t d = data;
-    return this->enqueue_send(d);
+    Session::data_t d = std::move(data);
+    return this->enqueue_send(std::move(d));
 }
 
 asio::awaitable<void> Session::send(std::shared_ptr<const std::string> data) {
-    Session::data_t d = data;
-    return this->enqueue_send(d);
+    Session::data_t d = std::move(data);
+    return this->enqueue_send(std::move(d));
 }
 
 asio::awaitable<void> Session::close() {
@@ -93,7 +93,7 @@ asio::awaitable<void> Session::resolve_host() {
                 }
             }
         }
-    } catch (const asio::system_error&) {
+    } catch (const asio::system_error&) { // NOLINT(bugprone-empty-catch)
         // Fall through
     }
 
@@ -194,7 +194,7 @@ asio::awaitable<void> Session::writer() {
         if (const std::string *str = std::get_if<std::string>(&data)) {
             buffers[0] = asio::buffer(*str);
         } else {
-            auto inner = std::get<std::shared_ptr<const std::string>>(data);
+            const auto& inner = std::get<std::shared_ptr<const std::string>>(data);
             buffers[0] = asio::buffer(*inner);
         }
         auto bytes_written = co_await asio::async_write(this->socket_, buffers, asio::use_awaitable);
@@ -268,5 +268,5 @@ void Session::update_prefix() {
         prefix.append(this->hostname());
     }
 
-    this->prefix_ = prefix;
+    this->prefix_ = std::move(prefix);
 }
