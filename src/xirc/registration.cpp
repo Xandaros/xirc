@@ -1,5 +1,6 @@
 #include "registration.h"
 #include "message.h"
+#include "motd.h"
 #include "numeric.h"
 #include "serverstate.h"
 #include "session.h"
@@ -98,7 +99,7 @@ asio::awaitable<void> registration::handle_message(std::shared_ptr<Session> sess
                               {std::format("Your host is {}, running version 0.0.1", config.hostname)}).to_string());
         co_await session->send(session->numeric(numeric::RPL_CREATED, {"This server was created sometime."}).to_string());
         co_await session->send(session->numeric(numeric::RPL_MYINFO, {"xirc 0.0.1 _ _"}).to_string());
-        co_await version::send_isupport(*session, session->server_state().config());
-        co_await session->send(session->numeric(numeric::ERR_NOMOTD, {"No MOTD"}).to_string());
+        co_await version::send_isupport(*session, config);
+        co_await motd::send_motd(*session, config);
     }
 }

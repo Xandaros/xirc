@@ -1,6 +1,7 @@
 #pragma once
 
 #include <algorithm>
+#include <generator>
 #include <string>
 
 namespace xirc {
@@ -72,4 +73,6 @@ struct NickCompare {
         return std::ranges::equal(a, b, {}, irc_lower, irc_lower);
     }
 };
+
+std::generator<std::string_view> text_chunks(std::string_view sv, size_t chunk_size);
 }

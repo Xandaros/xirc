@@ -9,5 +9,6 @@ struct Config {
     size_t userlen;
 
     std::string hostname;
+    std::string motd;
 };
 }

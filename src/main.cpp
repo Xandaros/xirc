@@ -82,6 +82,8 @@ int main(int argc, char **argv) {
                 return "";
             });
 
+    app.add_option("--motd", config.motd, "Message of the day");
+
     app.add_flag("--print-config", [&app] (int64_t) {
             std::print("{}", app.config_to_str(CLI::ConfigOutputMode::Active));
             throw CLI::Success();

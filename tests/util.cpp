@@ -70,3 +70,97 @@ TEST_CASE("Lowercase map", "[util]") {
     map["ASD"] = 6;
     CHECK(map["asd"] == 6);
 }
+
+TEST_CASE("Text chunks: simple", "[util]") {
+    auto size = GENERATE(8, 4);
+    auto chunks = text_chunks("1234", size);
+
+    auto it = chunks.begin();
+    REQUIRE(it != chunks.end());
+    CHECK(*it == "1234");
+    ++it;
+    CHECK(it == chunks.end());
+}
+
+TEST_CASE("Text chunks: single", "[util]") {
+    auto input = GENERATE("1234", "1", "12345678");
+
+    auto chunks = text_chunks(input, 8);
+
+    auto it = chunks.begin();
+    REQUIRE(it != chunks.end());
+    ++it;
+    CHECK(it == chunks.end());
+}
+
+TEST_CASE("Text chunks: ascii split", "[util]") {
+    auto input = "12345678";
+
+    auto chunks = text_chunks(input, 6);
+
+    auto it = chunks.begin();
+    REQUIRE(it != chunks.end());
+
+    CHECK(*it == "123456");
+
+    ++it;
+    REQUIRE(it != chunks.end());
+
+    CHECK(*it == "78");
+    ++it;
+    REQUIRE(it == chunks.end());
+}
+
+TEST_CASE("Text chunks: ascii split full", "[util]") {
+    auto input = "12345678";
+
+    auto chunks = text_chunks(input, 4);
+
+    auto it = chunks.begin();
+    REQUIRE(it != chunks.end());
+
+    CHECK(*it == "1234");
+
+    ++it;
+    REQUIRE(it != chunks.end());
+
+    CHECK(*it == "5678");
+    ++it;
+    REQUIRE(it == chunks.end());
+}
+
+TEST_CASE("Text chunks: ascii split space", "[util]") {
+    auto input = "12345 678";
+
+    auto chunks = text_chunks(input, 6);
+
+    auto it = chunks.begin();
+    REQUIRE(it != chunks.end());
+
+    CHECK(*it == "12345");
+
+    ++it;
+    REQUIRE(it != chunks.end());
+
+    CHECK(*it == "678");
+    ++it;
+    REQUIRE(it == chunks.end());
+}
+
+TEST_CASE("Text chunks: unicode split", "[util]") {
+    auto input = "12345♥78";
+
+    auto chunks = text_chunks(input, 6);
+
+    auto it = chunks.begin();
+    REQUIRE(it != chunks.end());
+
+    CHECK(*it == "12345");
+
+    ++it;
+    REQUIRE(it != chunks.end());
+
+    CHECK(*it == "♥78");
+    ++it;
+    REQUIRE(it == chunks.end());
+}
