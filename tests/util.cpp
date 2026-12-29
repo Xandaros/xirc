@@ -1,6 +1,7 @@
 #include "util.h"
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>
+#include <ranges>
 #include <string>
 #include <string_view>
 #include <unordered_map>
@@ -73,94 +74,48 @@ TEST_CASE("Lowercase map", "[util]") {
 
 TEST_CASE("Text chunks: simple", "[util]") {
     auto size = GENERATE(8, 4);
-    auto chunks = text_chunks("1234", size);
+    auto chunks = text_chunks("1234", size) | std::ranges::to<std::vector<std::string_view>>();
 
-    auto it = chunks.begin();
-    REQUIRE(it != chunks.end());
-    CHECK(*it == "1234");
-    ++it;
-    CHECK(it == chunks.end());
+    CHECK(chunks == std::vector<std::string_view>{"1234"});
 }
 
 TEST_CASE("Text chunks: single", "[util]") {
     auto input = GENERATE("1234", "1", "12345678");
 
-    auto chunks = text_chunks(input, 8);
+    auto chunks = text_chunks(input, 8) | std::ranges::to<std::vector<std::string_view>>();
 
-    auto it = chunks.begin();
-    REQUIRE(it != chunks.end());
-    ++it;
-    CHECK(it == chunks.end());
+    CHECK(chunks.size() == 1);
 }
 
 TEST_CASE("Text chunks: ascii split", "[util]") {
     auto input = "12345678";
 
-    auto chunks = text_chunks(input, 6);
+    auto chunks = text_chunks(input, 6) | std::ranges::to<std::vector<std::string_view>>();
 
-    auto it = chunks.begin();
-    REQUIRE(it != chunks.end());
-
-    CHECK(*it == "123456");
-
-    ++it;
-    REQUIRE(it != chunks.end());
-
-    CHECK(*it == "78");
-    ++it;
-    REQUIRE(it == chunks.end());
+    CHECK(chunks == std::vector<std::string_view>{"123456", "78"});
 }
 
 TEST_CASE("Text chunks: ascii split full", "[util]") {
     auto input = "12345678";
 
-    auto chunks = text_chunks(input, 4);
+    auto chunks = text_chunks(input, 4) | std::ranges::to<std::vector<std::string_view>>();
 
-    auto it = chunks.begin();
-    REQUIRE(it != chunks.end());
-
-    CHECK(*it == "1234");
-
-    ++it;
-    REQUIRE(it != chunks.end());
-
-    CHECK(*it == "5678");
-    ++it;
-    REQUIRE(it == chunks.end());
+    CHECK(chunks == std::vector<std::string_view>{"1234", "5678"});
 }
 
 TEST_CASE("Text chunks: ascii split space", "[util]") {
     auto input = "12345 678";
 
-    auto chunks = text_chunks(input, 6);
+    auto chunks = text_chunks(input, 6) | std::ranges::to<std::vector<std::string_view>>();
 
-    auto it = chunks.begin();
-    REQUIRE(it != chunks.end());
-
-    CHECK(*it == "12345");
-
-    ++it;
-    REQUIRE(it != chunks.end());
-
-    CHECK(*it == "678");
-    ++it;
-    REQUIRE(it == chunks.end());
+    CHECK(chunks == std::vector<std::string_view>{"12345", "678"});
 }
 
 TEST_CASE("Text chunks: unicode split", "[util]") {
     auto input = "12345♥78";
+    auto size = GENERATE(5,6,7);
 
-    auto chunks = text_chunks(input, 6);
+    auto chunks = text_chunks(input, size) | std::ranges::to<std::vector<std::string_view>>();
 
-    auto it = chunks.begin();
-    REQUIRE(it != chunks.end());
-
-    CHECK(*it == "12345");
-
-    ++it;
-    REQUIRE(it != chunks.end());
-
-    CHECK(*it == "♥78");
-    ++it;
-    REQUIRE(it == chunks.end());
+    CHECK(chunks == std::vector<std::string_view>{"12345", "♥78"});
 }
