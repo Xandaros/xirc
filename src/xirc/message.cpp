@@ -70,6 +70,8 @@ Command command_from_string(std::string s) {
         return Command::USER;
     } else if (s == "nick") {
         return Command::NICK;
+    } else if (s == "quit") {
+        return Command::QUIT;
     }
 
     return Command::UNKNOWN;

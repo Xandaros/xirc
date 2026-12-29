@@ -31,9 +31,10 @@ inline std::string_view message_parse_error_to_string(const MessageParseError e)
 }
 
 /// Enum of recognised commands, numerics, and a variant for unknown commands.
-enum class Command {
+enum class Command : uint8_t {
     USER,
     NICK,
+    QUIT,
     /// Command is a numeric (3 digits).
     NUMERIC,
     /// Command is unknown.

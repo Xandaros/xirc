@@ -1,6 +1,7 @@
 #include "session.h"
 #include "config.h"
 #include "message.h"
+#include "nick.h"
 #include "numeric.h"
 #include "registration.h"
 #include "serverstate.h"
@@ -119,6 +120,49 @@ Message Session::numeric(std::string_view code, std::initializer_list<std::strin
     return ret;
 }
 
+static asio::awaitable<void> handle_message(std::shared_ptr<Session> session, std::string_view message_string) {
+    const Config& config = session->server_state().config();
+
+    auto message = MessageView::parse(message_string);
+    if (!message) {
+        Message reply;
+        switch (message.error()) {
+            case MessageParseError::EmptyCommand:
+                reply = session->numeric(numeric::ERR_UNKNOWNCOMMAND, {"*", "Unknown command"});
+                break;
+            case MessageParseError::TooManyArguments:
+                reply = session->numeric(numeric::ERR_UNKNOWNERROR, {"*", "Too many parameters"});
+                break;
+        }
+        co_await session->send(reply.to_string());
+        co_return;
+    }
+
+    switch (message->command) {
+        case Command::UNKNOWN:
+        case Command::NUMERIC:
+            co_await session->send(session->numeric(numeric::ERR_UNKNOWNCOMMAND, {message->command_string, "Unknown command"}).to_string());
+            co_return;
+        case Command::USER:
+            co_await session->send(session->numeric(numeric::ERR_ALREADYREGISTERED, {message->command_string, "You may not reregister"}).to_string());
+            co_return;
+        case Command::NICK:
+            {
+                std::string prefix = session->prefix();
+                bool success = co_await nick::handle_message(session, *message);
+                if (!success) co_return;
+
+                // TODO: Broadcast nick change
+                co_await session->send(Message{.prefix = prefix, .command = "NICK", .parameters = {session->nickname()}}.to_string());
+            }
+        case Command::QUIT:
+            // TODO: Broadcast quit on session close
+            co_await session->send(Message{.prefix = config.hostname, .command = "ERROR", .parameters = {"Quit"}}.to_string());
+            co_await session->close();
+    }
+    co_return;
+}
+
 asio::awaitable<void> Session::reader() {
     struct Guard {
         Session& session;
@@ -168,11 +212,15 @@ asio::awaitable<void> Session::reader() {
             line.remove_suffix(1);
         }
 
+        if (auto nul = line.find('\0')) {
+            line = line.substr(0, nul);
+        }
+
         std::println("Message: {}", line);
         std::println();
 
         if (this->is_registered()) {
-            // TODO
+            co_await handle_message(shared_from_this(), line);
         } else {
             co_await registration::handle_message(shared_from_this(), line);
         }
