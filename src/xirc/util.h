@@ -74,5 +74,9 @@ struct NickCompare {
     }
 };
 
+/// Separate a string_view into chunks of at most `chunk_size` bytes
+/// When possible, the split will happen at a space, and the space will not remain in the output
+/// Otherwise, the split will happen at a UTF-8 codepoint, meaning the output chunks will always be valid UTF-8
+/// If given empty input, a single empty chunk is returned
 std::generator<std::string_view> text_chunks(std::string_view sv, size_t chunk_size);
 }
