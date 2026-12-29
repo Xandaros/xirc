@@ -119,3 +119,9 @@ TEST_CASE("Text chunks: unicode split", "[util]") {
 
     CHECK(chunks == std::vector<std::string_view>{"12345", "♥78"});
 }
+
+TEST_CASE("Text chunks: empty", "[util]") {
+    auto chunks = text_chunks("", 5) | std::ranges::to<std::vector<std::string_view>>();
+
+    CHECK(chunks == std::vector<std::string_view>{""});
+}
