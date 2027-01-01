@@ -1,4 +1,5 @@
 #pragma once
+#include "util.h"
 #include <cstddef>
 #include <expected>
 #include <format>
@@ -8,6 +9,7 @@
 #include <string>
 #include <string_view>
 #include <unordered_map>
+#include <vector>
 
 namespace xirc {
 
@@ -172,6 +174,51 @@ struct Message {
     /// NB: No validation occurs! Can generate overlength messages and messages with invalid characters.
     /// If a parameter is forced to be trailing (e.g. because it contains a space), following parameters are ignored.
     std::string to_string() const;
+
+    bool operator==(const Message& other) const {
+        if (this->prefix != other.prefix) return false;
+        if (this->command != other.command) return false;
+        if (this->parameters != other.parameters) return false;
+        if (this->tags != other.tags) return false;
+
+        return true;
+    }
+};
+
+/// Class to collect messages to be sent out to clients, usually in response to an incoming message.
+class MessageResponse {
+    public:
+        using Messages_t = std::unordered_map<std::string, std::vector<Message>, NickHash, NickCompare>;
+
+        /// Send a message to a given target.
+        ///
+        /// target may be a user or a channel
+        /// If target is an empty string, equivalent to `send(Message)`
+        void send(std::string target, Message message);
+
+        /// Send a message to the session being responded to.
+        void send(Message message) {
+            this->send("", std::move(message));
+        }
+
+        /// Indicate that the session that is being responded to should be closed.
+        void close() {
+            this->should_close_ = true;
+        }
+
+        /// Retrieve the collected messages.
+        const Messages_t& messages() const {
+            return this->messages_;
+        }
+
+        /// Whether the session that is being responded to should be closed.
+        bool should_close() const {
+            return this->should_close_;
+        }
+
+    private:
+        Messages_t messages_;
+        bool should_close_ = false;
 };
 
 /// Escape a tag value, returning the result.

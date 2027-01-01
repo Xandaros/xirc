@@ -120,7 +120,7 @@ Message Session::numeric(std::string_view code, std::initializer_list<std::strin
     return ret;
 }
 
-static asio::awaitable<void> handle_message(std::shared_ptr<Session> session, std::string_view message_string) {
+static asio::awaitable<void> handle_message(MessageResponse& response, std::shared_ptr<Session> session, std::string_view message_string) {
     const Config& config = session->server_state().config();
 
     auto message = MessageView::parse(message_string);
@@ -134,33 +134,34 @@ static asio::awaitable<void> handle_message(std::shared_ptr<Session> session, st
                 reply = session->numeric(numeric::ERR_UNKNOWNERROR, {"*", "Too many parameters"});
                 break;
         }
-        co_await session->send(reply.to_string());
+        response.send(std::move(reply));
         co_return;
     }
 
     switch (message->command) {
         case Command::UNKNOWN:
         case Command::NUMERIC:
-            co_await session->send(session->numeric(numeric::ERR_UNKNOWNCOMMAND, {message->command_string, "Unknown command"}).to_string());
+            response.send(session->numeric(numeric::ERR_UNKNOWNCOMMAND, {message->command_string, "Unknown command"}));
             co_return;
         case Command::USER:
-            co_await session->send(session->numeric(numeric::ERR_ALREADYREGISTERED, {message->command_string, "You may not reregister"}).to_string());
+            response.send(session->numeric(numeric::ERR_ALREADYREGISTERED, {message->command_string, "You may not reregister"}));
             co_return;
         case Command::NICK:
             {
                 std::string prefix = session->prefix();
-                bool success = co_await nick::handle_message(session, *message);
+                bool success = co_await nick::handle_message(response, session, *message);
                 if (!success) co_return;
 
                 // TODO: Broadcast nick change
-                co_await session->send(Message{.prefix = prefix, .command = "NICK", .parameters = {session->nickname()}}.to_string());
+                response.send(Message{.prefix = prefix, .command = "NICK", .parameters = {session->nickname()}});
+                co_return;
             }
         case Command::QUIT:
             // TODO: Broadcast quit on session close
-            co_await session->send(Message{.prefix = config.hostname, .command = "ERROR", .parameters = {"Quit"}}.to_string());
-            co_await session->close();
+            response.send(Message{.prefix = config.hostname, .command = "ERROR", .parameters = {"Quit"}});
+            response.close();
+            co_return;
     }
-    co_return;
 }
 
 asio::awaitable<void> Session::reader() {
@@ -219,10 +220,26 @@ asio::awaitable<void> Session::reader() {
         std::println("Message: {}", line);
         std::println();
 
+        MessageResponse response;
         if (this->is_registered()) {
-            co_await handle_message(shared_from_this(), line);
+            co_await handle_message(response, shared_from_this(), line);
         } else {
-            co_await registration::handle_message(shared_from_this(), line);
+            co_await registration::handle_message(response, shared_from_this(), line);
+            co_await registration::finish(response, *this);
+        }
+
+        for (const auto& [target, messages] : response.messages()) {
+            if (target.empty()) {
+                for (const auto& mes : messages) {
+                    co_await this->send(mes.to_string());
+                }
+            } else {
+                // TODO
+            }
+        }
+
+        if (response.should_close()) {
+            co_await this->close();
         }
 
         buffer.erase(0, line_length);

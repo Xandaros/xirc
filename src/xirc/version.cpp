@@ -6,7 +6,9 @@
 
 namespace xirc::version {
 
-asio::awaitable<void> send_isupport(Session &session, Config config) {
+void send_isupport(MessageResponse& response, Session &session) {
+    const Config& config = session.server_state().config();
+
     const std::array params = {
         std::string("CASEMAPPING=ascii"),
         std::format("NICKLEN={}", config.nicklen),
@@ -20,7 +22,7 @@ asio::awaitable<void> send_isupport(Session &session, Config config) {
         }
 
         message.parameters.push_back("are supported by this server");
-        co_await session.send(message.to_string());
+        response.send(std::move(message));
     }
 }
 

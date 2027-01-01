@@ -1,6 +1,7 @@
 #include "motd.h"
 #include "message.h"
 #include "numeric.h"
+#include "serverstate.h"
 #include "util.h"
 #include <asio/awaitable.hpp>
 #include <format>
@@ -9,7 +10,9 @@
 
 namespace xirc::motd {
 
-    asio::awaitable<void> send_motd(Session &session, const Config &config) {
+    void send_motd(MessageResponse& response, Session &session) {
+        const Config& config = session.server_state().config();
+
         // Maximum full length: 512
         // :
         // <hostname>
@@ -24,12 +27,12 @@ namespace xirc::motd {
         const size_t overhead = 1 + config.hostname.length() + 1 + 3 + 1 + session.nickname().length() + 2 + 2;
 
         if (config.motd.empty() || overhead >= 512) {
-            co_await session.send(session.numeric(numeric::ERR_NOMOTD, {"No MOTD"}).to_string());
-            co_return;
+            response.send(session.numeric(numeric::ERR_NOMOTD, {"No MOTD"}));
+            return;
         }
 
-        co_await session.send(session.numeric(numeric::RPL_MOTDSTART,
-                              {std::format("- {} Message of the day -", config.hostname)}).to_string());
+        response.send(session.numeric(numeric::RPL_MOTDSTART,
+                              {std::format("- {} Message of the day -", config.hostname)}));
 
         std::string_view motd(config.motd);
         if (motd.ends_with('\n')) {
@@ -41,7 +44,7 @@ namespace xirc::motd {
         for (const auto& line : motd | std::views::split('\n')) {
             if (line.empty()) {
                 // Preserve empty lines
-                co_await session.send(session.numeric(numeric::RPL_MOTD, {""}).to_string());
+                response.send(session.numeric(numeric::RPL_MOTD, {""}));
                 continue;
             }
 
@@ -51,12 +54,10 @@ namespace xirc::motd {
             }
 
             for (const auto& chunk : text_chunks(line_view, max_len)) {
-                co_await session.send(session.numeric(numeric::RPL_MOTD, {chunk}).to_string());
+                response.send(session.numeric(numeric::RPL_MOTD, {chunk}));
             }
         }
 
-        co_await session.send(session.numeric(numeric::RPL_ENDOFMOTD, {"End of /MOTD command"}).to_string());
-
-        co_return;
+        response.send(session.numeric(numeric::RPL_ENDOFMOTD, {"End of /MOTD command"}));
     }
 }

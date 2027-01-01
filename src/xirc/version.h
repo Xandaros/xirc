@@ -5,5 +5,5 @@
 #include <asio/awaitable.hpp>
 
 namespace xirc::version {
-    asio::awaitable<void> send_isupport(Session& session, Config config);
+    void send_isupport(MessageResponse& response, Session& session);
 }

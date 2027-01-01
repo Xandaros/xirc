@@ -198,6 +198,12 @@ std::string Message::to_string() const {
     return ret;
 }
 
+void MessageResponse::send(std::string target, Message message) {
+    auto [it, _] = this->messages_.try_emplace(std::move(target));
+
+    it->second.push_back(std::move(message));
+}
+
 void escape_tag_value(std::string_view raw, std::string& buffer) {
     // TODO: Handle invalid characters (like \0)
     for (auto c : raw) {
